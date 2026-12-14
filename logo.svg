@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" rx="112" fill="#111"/>
+<path d="M56 256 C136 136 376 136 456 256 C376 376 136 376 56 256 Z" fill="#f4f1ea"/>
+<circle cx="256" cy="256" r="92" fill="#ffb703"/>
+<ellipse cx="236" cy="298" rx="40" ry="30" transform="rotate(-22 236 298)" fill="#111"/>
+<rect x="266" y="176" width="14" height="124" rx="4" fill="#111"/>
+<path d="M273 176 C300 186 318 200 312 232 C306 214 292 206 273 204 Z" fill="#111"/>
+<path d="M76 122 Q256 40 436 122" stroke="#ffb703" stroke-width="18" fill="none" stroke-linecap="round"/>
+<text x="256" y="448" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="40" font-weight="700" fill="#f4f1ea">© C. Donofrio</text>
+</svg>

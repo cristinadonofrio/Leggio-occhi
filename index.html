@@ -11,6 +11,9 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="apple-mobile-web-app-title" content="Leggio occhi">
+<meta name="author" content="Cristina Donofrio">
+<meta name="copyright" content="© 2026 Cristina Donofrio. Tutti i diritti riservati.">
+<link rel="icon" href="icon.png">
 <style>
 :root{--bg:#111;--ink:#f4f1ea;--acc:#ffb703;--back:#4cc9f0;--mut:#8a8a8a}
 *{box-sizing:border-box;min-width:0}
@@ -50,6 +53,12 @@ h1{font-size:44px;line-height:1.05;margin:0 0 12px}
 #mthr{position:absolute;top:0;bottom:0;width:3px;background:#fff}
 #preview{width:160px;border-radius:10px;transform:scaleX(-1);background:#000}
 #status{font-size:14px;color:var(--mut)}
+#copy{color:var(--mut);font-size:13px;margin-top:22px}
+#cal{position:fixed;inset:0;z-index:10;background:#111;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+#cal.open{display:flex}
+#calT{font-size:30px;font-weight:700;max-width:640px;line-height:1.2}
+#calS{color:#cfcabf;margin:12px 0 20px;max-width:560px}
+#calN{font-size:90px;font-weight:800;color:var(--acc);line-height:1}
 .err{color:#ff6b6b}
 #songs{list-style:none;margin:10px 0 14px;padding:0}
 #songs li{display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #2c2c2c}
@@ -79,6 +88,17 @@ h1{font-size:44px;line-height:1.05;margin:0 0 12px}
 
 <div id="start">
   <div class="box">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="120" height="120" role="img" aria-label="Logo Leggio a occhi">
+<rect width="512" height="512" rx="112" fill="#111"/>
+<path d="M56 256 C136 136 376 136 456 256 C376 376 136 376 56 256 Z" fill="#f4f1ea"/>
+<circle cx="256" cy="256" r="92" fill="#ffb703"/>
+<ellipse cx="236" cy="298" rx="40" ry="30" transform="rotate(-22 236 298)" fill="#111"/>
+<rect x="266" y="176" width="14" height="124" rx="4" fill="#111"/>
+<path d="M273 176 C300 186 318 200 312 232 C306 214 292 206 273 204 Z" fill="#111"/>
+<path d="M76 122 Q256 40 436 122" stroke="#ffb703" stroke-width="18" fill="none" stroke-linecap="round"/>
+<text x="256" y="448" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="40" font-weight="700" fill="#f4f1ea">© C. Donofrio</text>
+</svg>
+
     <h1>Leggio a occhi</h1>
     <p>Gira le pagine dello spartito strizzando gli occhi, a mani libere.</p>
     <ol>
@@ -89,7 +109,8 @@ h1{font-size:44px;line-height:1.05;margin:0 0 12px}
     </ol>
     <p>I PDF restano salvati sul tuo iPad e non vengono modificati.</p>
     <button id="bGo" class="pri">Inizia</button>
-    <p style="color:var(--mut);font-size:14px">Versione 3 · lista spartiti · doppia strizzata</p>
+    <p style="color:var(--mut);font-size:14px">Versione 4 · calibrazione automatica</p>
+    <p id="copy">© 2026 Cristina Donofrio. Tutti i diritti riservati.<br>App ideata e realizzata da Cristina Donofrio.</p>
     <p id="status" style="margin-top:14px"></p>
   </div>
 </div>
@@ -110,7 +131,8 @@ h1{font-size:44px;line-height:1.05;margin:0 0 12px}
       <div style="font-size:14px;color:var(--mut)">Strizza gli occhi: la barra deve superare la linea bianca. Un battito normale non deve superarla a lungo.</div>
     </div>
   </div>
-  <div class="row"><label for="sThr">Sensibilità (soglia)</label><input id="sThr" type="range" min="0.2" max="0.9" step="0.02"><output id="oThr"></output></div>
+  <button id="bCal" class="pri" style="margin:6px 0">Calibra sui miei occhi</button>
+  <div class="row"><label for="sThr">Sensibilità (soglia)</label><input id="sThr" type="range" min="0.05" max="0.95" step="0.01"><output id="oThr"></output></div>
   <div class="row"><label for="sHold">Durata minima strizzata</label><input id="sHold" type="range" min="100" max="800" step="10"><output id="oHold"></output></div>
   <div class="row"><label for="sDbl">Tempo per la seconda strizzata</label><input id="sDbl" type="range" min="250" max="1200" step="50"><output id="oDbl"></output></div>
   <div class="row"><label for="sCool">Pausa tra due giri</label><input id="sCool" type="range" min="200" max="3000" step="100"><output id="oCool"></output></div>
@@ -118,7 +140,10 @@ h1{font-size:44px;line-height:1.05;margin:0 0 12px}
   <label class="chk"><input id="cChain" type="checkbox"> A fine brano passa al brano successivo</label>
   <label class="chk"><input id="cCam" type="checkbox"> Comando con gli occhi attivo</label>
   <button id="bClose" class="pri">Fatto</button>
+  <p style="color:var(--mut);font-size:13px">© 2026 Cristina Donofrio. Tutti i diritti riservati.</p>
 </div>
+
+<div id="cal"><div id="calT"></div><div id="calS"></div><div id="calN"></div><button id="calX" style="margin-top:24px">Annulla</button></div>
 
 <input id="file" type="file" accept="application/pdf" multiple hidden>
 
@@ -131,8 +156,8 @@ pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/p
 /* ---------- impostazioni ---------- */
 const DEF={thr:0.5,hold:150,dbl:550,cool:500,two:true,chain:true,cam:true};
 let S={...DEF};
-try{Object.assign(S,JSON.parse(localStorage.getItem("leggioOcchi3")||"{}"))}catch(e){}
-const save=()=>{try{localStorage.setItem("leggioOcchi3",JSON.stringify(S))}catch(e){}};
+try{Object.assign(S,JSON.parse(localStorage.getItem("leggioOcchi4")||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem("leggioOcchi4",JSON.stringify(S))}catch(e){}};
 const bind=(id,key,out,fmt)=>{const el=$(id);el.value=S[key];const upd=()=>{S[key]=+el.value;$(out).textContent=fmt(S[key]);save();$("mthr").style.left=(S.thr*100)+"%"};el.oninput=upd;upd()};
 bind("sThr","thr","oThr",v=>Math.round(v*100)+"%");
 bind("sHold","hold","oHold",v=>(v/1000).toFixed(2)+" s");
@@ -239,7 +264,7 @@ const lock=async()=>{try{await navigator.wakeLock?.request("screen")}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")lock()});
 
 /* ---------- occhi ---------- */
-let lm=null,video=$("preview"),closedAt=0,coolUntil=0,pending=false,relAt=0,lastT=-1;
+let sm=0,calOn=false,calBuf=[],lm=null,video=$("preview"),closedAt=0,coolUntil=0,pending=false,relAt=0,lastT=-1;
 const ring=$("ring"),dot=$("dot"),CIRC=163.4;
 async function startCam(){
   const st=$("status");
@@ -264,10 +289,18 @@ function loop(){
   lastT=video.currentTime;const t=performance.now();
   const r=lm.detectForVideo(video,t);const cats=r.faceBlendshapes?.[0]?.categories;
   let v=0;const face=!!cats;
-  if(cats){const g=n=>cats.find(c=>c.categoryName===n)?.score||0;v=Math.min(g("eyeBlinkLeft"),g("eyeBlinkRight"))}
+  if(cats){
+    const g=n=>cats.find(c=>c.categoryName===n)?.score||0;
+    // strizzata = occhi chiusi + muscoli intorno contratti (un battito normale non li contrae)
+    const blink=Math.min(g("eyeBlinkLeft"),g("eyeBlinkRight"));
+    const sq=(g("eyeSquintLeft")+g("eyeSquintRight")+g("cheekSquintLeft")+g("cheekSquintRight")+g("browDownLeft")+g("browDownRight"))/6;
+    const raw=0.55*blink+0.45*Math.min(1,sq*1.6);
+    sm=0.65*raw+0.35*sm;v=sm;
+    if(calOn)calBuf.push(v);
+  }else sm=0;
   $("mfill").style.width=(v*100)+"%";
   dot.style.fill=face?"#2ec27e":"#c0392b";
-  const closed=face&&v>S.thr;
+  const closed=face&&(closedAt?v>S.thr*0.85:v>S.thr);  // isteresi: niente sfarfallii
   if(closed){
     if(!closedAt)closedAt=t;
     if(!pending){const d=t-closedAt;ring.style.stroke=d>=S.hold?"var(--acc)":"#ffffff88";ring.style.strokeDashoffset=CIRC*(1-Math.min(d/S.hold,1))}
@@ -284,6 +317,35 @@ function loop(){
     if(!closedAt&&w>S.dbl){pending=false;go(1);coolUntil=t+S.cool;ring.style.strokeDashoffset=CIRC}
   }
 }
+
+/* ---------- calibrazione ---------- */
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let calStop=false;
+async function phase(t,sub,sec){
+  $("calT").textContent=t;$("calS").textContent=sub;calBuf=[];calOn=true;
+  for(let i=sec;i>0;i--){if(calStop)break;$("calN").textContent=i;await sleep(1000)}
+  calOn=false;return calBuf.slice().sort((a,b)=>a-b);
+}
+const q=(a,p)=>a.length?a[Math.min(a.length-1,Math.floor(p*a.length))]:0;
+$("bCal").onclick=async()=>{
+  if(!lm){const ok=await startCam();if(!ok)return}
+  calStop=false;const was=S.cam;S.cam=true;$("cal").classList.add("open");$("calX").textContent="Annulla";
+  $("calT").textContent="Mettiti in posizione per suonare";$("calS").textContent="Guarda lo spartito come fai di solito.";
+  for(let i=3;i>0;i--){if(calStop)break;$("calN").textContent=i;await sleep(1000)}
+  const a=calStop?[]:await phase("Occhi aperti, sbatti le palpebre normalmente","Leggi lo spartito e batti le ciglia come ti viene naturale.",7);
+  const b=calStop?[]:await phase("Ora strizza gli occhi più volte","Strizza come faresti per girare pagina, poi riapri. Ripeti fino alla fine.",7);
+  S.cam=was;
+  if(calStop){$("cal").classList.remove("open");return}
+  const normal=q(a,0.99),squeeze=q(b,0.8);
+  $("calN").textContent="";
+  if(a.length<20||b.length<20){$("calT").textContent="Non vedo bene il viso";$("calS").textContent="Avvicina l'iPad o metti più luce davanti a te, poi riprova.";$("calX").textContent="Chiudi";return}
+  if(squeeze-normal<0.08){$("calT").textContent="Le strizzate sono troppo simili ai battiti normali";$("calS").textContent="Riprova strizzando un po' più forte, con decisione.";$("calX").textContent="Chiudi";return}
+  S.thr=+(normal+(squeeze-normal)*0.45).toFixed(2);save();
+  $("sThr").value=S.thr;$("sThr").oninput();
+  $("calT").textContent="Fatto!";$("calS").textContent=`Soglia impostata al ${Math.round(S.thr*100)}%. I battiti normali arrivano al ${Math.round(normal*100)}%, le tue strizzate al ${Math.round(squeeze*100)}%.`;
+  $("calX").textContent="Chiudi";
+};
+$("calX").onclick=()=>{calStop=true;calOn=false;$("cal").classList.remove("open")};
 
 /* ---------- avvio ---------- */
 renderList();
