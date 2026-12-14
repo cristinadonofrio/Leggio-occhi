@@ -108,7 +108,8 @@ h1{font-size:44px;line-height:1.05;margin:0 0 12px}
     </ol>
     <p>I PDF restano salvati sul tuo iPad e non vengono modificati.</p>
     <button id="bGo" class="pri">Inizia</button>
-    <p style="color:var(--mut);font-size:14px">Versione 8 · girare pagina con gli occhi destra / sinistra</p>
+    <p style="color:var(--mut);font-size:14px">Versione 9 · occhi destra / sinistra · offline</p>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0"><button id="bOff">Rendi disponibile offline</button><span class="offS" style="font-size:14px;color:var(--mut)"></span></div>
     <p id="copy">© 2026 Cristina Donofrio. Tutti i diritti riservati.<br>App ideata e realizzata da Cristina Donofrio.</p>
     <p id="status" style="margin-top:14px"></p>
   </div>
@@ -156,6 +157,7 @@ h1{font-size:44px;line-height:1.05;margin:0 0 12px}
   <label class="chk"><input id="cTwo" type="checkbox"> Due pagine affiancate in orizzontale</label>
   <label class="chk"><input id="cChain" type="checkbox"> A fine brano passa al brano successivo</label>
   <label class="chk"><input id="cCam" type="checkbox"> Comando con la fotocamera attivo</label>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0"><b>Offline:</b><span class="offS" style="color:var(--mut)"></span><button id="bOff2">Aggiorna copia offline</button></div>
   <button id="bClose" class="pri">Fatto</button>
   <p style="color:var(--mut);font-size:13px">© 2026 Cristina Donofrio. Tutti i diritti riservati.</p>
 </div>
@@ -422,6 +424,25 @@ $("calX").onclick=()=>{calStop=true;calOn=false;$("cal").classList.remove("open"
 
 /* ---------- offline ---------- */
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+const OFF_C="leggio-occhi-v9";
+const OFF_FILES=["index.html","manifest.json","icon.png","logo.svg","lib/pdfjs/pdf.min.js","lib/pdfjs/pdf.worker.min.js","lib/mediapipe/vision_bundle.mjs",
+"lib/mediapipe/wasm/vision_wasm_internal.js","lib/mediapipe/wasm/vision_wasm_internal.wasm","lib/mediapipe/wasm/vision_wasm_nosimd_internal.js","lib/mediapipe/wasm/vision_wasm_nosimd_internal.wasm",
+"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task"];
+const offMsg=(t,ok)=>document.querySelectorAll(".offS").forEach(e=>{e.textContent=t;e.style.color=ok?"#2ec27e":"var(--mut)"});
+async function offCheck(){
+  if(!("caches" in window)){offMsg("non supportato da questo browser");return false}
+  const c=await caches.open(OFF_C);let n=0;for(const f of OFF_FILES)if(await c.match(f,{ignoreSearch:true}))n++;
+  if(n===OFF_FILES.length){offMsg("✓ Pronta: funziona anche senza linea",true);return true}
+  offMsg(navigator.onLine?"non ancora pronta":"senza linea: collegati una volta per prepararla");return false;
+}
+async function offPrepare(){
+  if(!navigator.onLine){offMsg("serve internet per prepararla");return}
+  const c=await caches.open(OFF_C);let n=0,bad=0;
+  for(const f of OFF_FILES){offMsg(`scarico… ${n}/${OFF_FILES.length}`);try{const r=await fetch(f,{cache:"reload"});if(!r.ok)throw 0;await c.put(f,r)}catch(e){bad++}n++}
+  if(bad)offMsg(`${bad} file non scaricati: riprova con una linea migliore`);else offCheck();
+}
+$("bOff").onclick=offPrepare;$("bOff2").onclick=offPrepare;
+offCheck().then(ok=>{if(!ok&&navigator.onLine)offPrepare()});
 addEventListener("offline",()=>{$("info").dataset.off="1"});
 
 /* ---------- avvio ---------- */
