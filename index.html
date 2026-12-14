@@ -100,14 +100,15 @@ h1{font-size:44px;line-height:1.05;margin:0 0 12px}
     <h1>Leggio a occhi</h1>
     <p>Gira le pagine dello spartito strizzando gli occhi, a mani libere.</p>
     <ol>
-      <li><b>Una strizzata</b> → pagina avanti.</li>
-      <li><b>Due strizzate di fila</b> → pagina indietro.</li>
+      <li><b>Sguardo a destra</b>, oltre il bordo dello schermo, per un attimo → pagina avanti.</li>
+      <li><b>Sguardo a sinistra</b>, oltre il bordo → pagina indietro.</li>
+      <li>In alternativa, da "Occhi", puoi usare le strizzate: una = avanti, due = indietro.</li>
       <li>A fine brano si passa da soli al brano successivo della lista.</li>
       <li>Puoi anche toccare i bordi destro e sinistro della pagina, o usare un pedale Bluetooth.</li>
     </ol>
     <p>I PDF restano salvati sul tuo iPad e non vengono modificati.</p>
     <button id="bGo" class="pri">Inizia</button>
-    <p style="color:var(--mut);font-size:14px">Versione 5 · funziona anche offline</p>
+    <p style="color:var(--mut);font-size:14px">Versione 6 · girare pagina con lo sguardo</p>
     <p id="copy">© 2026 Cristina Donofrio. Tutti i diritti riservati.<br>App ideata e realizzata da Cristina Donofrio.</p>
     <p id="status" style="margin-top:14px"></p>
   </div>
@@ -121,15 +122,32 @@ h1{font-size:44px;line-height:1.05;margin:0 0 12px}
 
 <div id="panel" class="sheet">
   <h2>Regola gli occhi</h2>
+  <div class="row" style="grid-template-columns:minmax(0,1fr) minmax(0,2fr)"><label for="sMode">Come giro pagina</label>
+    <select id="sMode" style="min-height:44px;border-radius:10px;background:#2a2a2a;color:var(--ink);border:0;padding:0 10px">
+      <option value="gaze">Sguardo destra / sinistra</option>
+      <option value="squint">Strizzate (1 avanti, 2 indietro)</option>
+      <option value="both">Entrambi</option>
+    </select></div>
   <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
     <video id="preview" autoplay playsinline muted></video>
     <div style="flex:1;min-width:200px">
+      <div>Sguardo in tempo reale (sinistra · destra)</div>
+      <div id="gmeter" style="position:relative;height:26px;background:#333;border-radius:8px;overflow:hidden;margin:6px 0 10px">
+        <div id="gL" style="position:absolute;top:0;bottom:0;right:50%;width:0;background:var(--back)"></div>
+        <div id="gR" style="position:absolute;top:0;bottom:0;left:50%;width:0;background:var(--acc)"></div>
+        <div id="gtL" style="position:absolute;top:0;bottom:0;width:3px;background:#fff"></div>
+        <div id="gtR" style="position:absolute;top:0;bottom:0;width:3px;background:#fff"></div>
+        <div style="position:absolute;top:0;bottom:0;left:50%;width:1px;background:#777"></div>
+      </div>
       <div>Chiusura occhi in tempo reale</div>
       <div id="meter"><div id="mfill"></div><div id="mthr"></div></div>
       <div style="font-size:14px;color:var(--mut)">Strizza gli occhi: la barra deve superare la linea bianca. Un battito normale non deve superarla a lungo.</div>
     </div>
   </div>
-  <button id="bCal" class="pri" style="margin:6px 0">Calibra sui miei occhi</button>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0"><button id="bCalG" class="pri">Calibra lo sguardo</button><button id="bCal">Calibra le strizzate</button></div>
+  <div class="row"><label for="sGthr">Sguardo: quanto di lato</label><input id="sGthr" type="range" min="0.15" max="0.95" step="0.01"><output id="oGthr"></output></div>
+  <div class="row"><label for="sGhold">Sguardo: per quanto tempo</label><input id="sGhold" type="range" min="100" max="1500" step="50"><output id="oGhold"></output></div>
+  <label class="chk"><input id="cInv" type="checkbox"> Inverti destra e sinistra</label>
   <div class="row"><label for="sThr">Sensibilità (soglia)</label><input id="sThr" type="range" min="0.05" max="0.95" step="0.01"><output id="oThr"></output></div>
   <div class="row"><label for="sHold">Durata minima strizzata</label><input id="sHold" type="range" min="100" max="800" step="10"><output id="oHold"></output></div>
   <div class="row"><label for="sDbl">Tempo per la seconda strizzata</label><input id="sDbl" type="range" min="250" max="1200" step="50"><output id="oDbl"></output></div>
@@ -152,16 +170,20 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 pdfjsLib.GlobalWorkerOptions.workerSrc=new URL("lib/pdfjs/pdf.worker.min.js",location.href).href;
 
 /* ---------- impostazioni ---------- */
-const DEF={thr:0.5,hold:150,dbl:550,cool:500,two:true,chain:true,cam:true};
+const DEF={mode:"gaze",gthr:0.55,ghold:350,inv:false,thr:0.5,hold:150,dbl:550,cool:500,two:true,chain:true,cam:true};
 let S={...DEF};
-try{Object.assign(S,JSON.parse(localStorage.getItem("leggioOcchi4")||"{}"))}catch(e){}
-const save=()=>{try{localStorage.setItem("leggioOcchi4",JSON.stringify(S))}catch(e){}};
+try{Object.assign(S,JSON.parse(localStorage.getItem("leggioOcchi6")||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem("leggioOcchi6",JSON.stringify(S))}catch(e){}};
 const bind=(id,key,out,fmt)=>{const el=$(id);el.value=S[key];const upd=()=>{S[key]=+el.value;$(out).textContent=fmt(S[key]);save();$("mthr").style.left=(S.thr*100)+"%"};el.oninput=upd;upd()};
 bind("sThr","thr","oThr",v=>Math.round(v*100)+"%");
 bind("sHold","hold","oHold",v=>(v/1000).toFixed(2)+" s");
 bind("sDbl","dbl","oDbl",v=>(v/1000).toFixed(2)+" s");
 bind("sCool","cool","oCool",v=>(v/1000).toFixed(1)+" s");
-for(const [id,k] of [["cTwo","two"],["cChain","chain"],["cCam","cam"]]){const el=$(id);el.checked=S[k];el.onchange=()=>{S[k]=el.checked;save();if(k==="two")render();if(k==="cam"&&S.cam&&!lm)startCam()}}
+bind("sGthr","gthr","oGthr",v=>Math.round(v*100)+"%");
+bind("sGhold","ghold","oGhold",v=>(v/1000).toFixed(2)+" s");
+const gth=()=>{$("gtL").style.left=(50-S.gthr*50)+"%";$("gtR").style.left=(50+S.gthr*50)+"%"};gth();$("sGthr").addEventListener("input",gth);
+$("sMode").value=S.mode;$("sMode").onchange=()=>{S.mode=$("sMode").value;save()};
+for(const [id,k] of [["cInv","inv"],["cTwo","two"],["cChain","chain"],["cCam","cam"]]){const el=$(id);el.checked=S[k];el.onchange=()=>{S[k]=el.checked;save();if(k==="two")render();if(k==="cam"&&S.cam&&!lm)startCam()}}
 
 /* ---------- archivio PDF (IndexedDB) ---------- */
 const dbp=new Promise((ok,ko)=>{const r=indexedDB.open("leggioOcchi",1);r.onupgradeneeded=()=>r.result.createObjectStore("pdf",{keyPath:"id"});r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
@@ -262,7 +284,7 @@ const lock=async()=>{try{await navigator.wakeLock?.request("screen")}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")lock()});
 
 /* ---------- occhi ---------- */
-let sm=0,calOn=false,calBuf=[],lm=null,video=$("preview"),closedAt=0,coolUntil=0,pending=false,relAt=0,lastT=-1;
+let gsR=0,gsL=0,gDir=0,gAt=0,gFired=false,sm=0,calOn=false,calBuf=[],lm=null,video=$("preview"),closedAt=0,coolUntil=0,pending=false,relAt=0,lastT=-1;
 const ring=$("ring"),dot=$("dot"),CIRC=163.4;
 async function startCam(){
   const st=$("status");
@@ -294,8 +316,27 @@ function loop(){
     const sq=(g("eyeSquintLeft")+g("eyeSquintRight")+g("cheekSquintLeft")+g("cheekSquintRight")+g("browDownLeft")+g("browDownRight"))/6;
     const raw=0.55*blink+0.45*Math.min(1,sq*1.6);
     sm=0.65*raw+0.35*sm;v=sm;
-    if(calOn)calBuf.push(v);
-  }else sm=0;
+    // sguardo: occhio destro verso l'esterno + occhio sinistro verso l'interno = guardo a destra
+    let gr=(g("eyeLookOutRight")+g("eyeLookInLeft"))/2, gl=(g("eyeLookOutLeft")+g("eyeLookInRight"))/2;
+    if(S.inv)[gr,gl]=[gl,gr];
+    if(blink>0.5){gr=0;gl=0}  // a occhi chiusi lo sguardo non conta
+    gsR=0.6*gr+0.4*gsR;gsL=0.6*gl+0.4*gsL;
+    if(calOn)calBuf.push({v,r:gsR,l:gsL});
+  }else{sm=0;gsR=0;gsL=0}
+  $("gR").style.width=(gsR*50)+"%";$("gL").style.width=(gsL*50)+"%";
+  if(S.mode!=="squint"){
+    const th=S.gthr,dir=(gDir===1?gsR>th*0.85:gsR>th)?1:(gDir===-1?gsL>th*0.85:gsL>th)?-1:0;
+    if(dir){
+      if(dir!==gDir){gDir=dir;gAt=t;gFired=false}
+      const d=t-gAt;
+      if(!gFired&&t>=coolUntil){
+        ring.style.stroke=dir>0?"var(--acc)":"var(--back)";ring.style.strokeDashoffset=CIRC*(1-Math.min(d/S.ghold,1));
+        if(d>=S.ghold){gFired=true;go(dir);coolUntil=t+S.cool;ring.style.strokeDashoffset=CIRC}
+      }
+    }else if(gDir){gDir=0;gFired=false;ring.style.strokeDashoffset=CIRC}
+  }
+  dot.style.fill=face?"#2ec27e":"#c0392b";
+  if(S.mode==="gaze"){$("mfill").style.width="0";return}
   $("mfill").style.width=(v*100)+"%";
   dot.style.fill=face?"#2ec27e":"#c0392b";
   const closed=face&&(closedAt?v>S.thr*0.85:v>S.thr);  // isteresi: niente sfarfallii
@@ -322,7 +363,7 @@ let calStop=false;
 async function phase(t,sub,sec){
   $("calT").textContent=t;$("calS").textContent=sub;calBuf=[];calOn=true;
   for(let i=sec;i>0;i--){if(calStop)break;$("calN").textContent=i;await sleep(1000)}
-  calOn=false;return calBuf.slice().sort((a,b)=>a-b);
+  calOn=false;return calBuf.slice();
 }
 const q=(a,p)=>a.length?a[Math.min(a.length-1,Math.floor(p*a.length))]:0;
 $("bCal").onclick=async()=>{
@@ -334,7 +375,8 @@ $("bCal").onclick=async()=>{
   const b=calStop?[]:await phase("Ora strizza gli occhi più volte","Strizza come faresti per girare pagina, poi riapri. Ripeti fino alla fine.",7);
   S.cam=was;
   if(calStop){$("cal").classList.remove("open");return}
-  const normal=q(a,0.99),squeeze=q(b,0.8);
+  const V=x=>x.map(o=>o.v).sort((m,n)=>m-n);
+  const normal=q(V(a),0.99),squeeze=q(V(b),0.8);
   $("calN").textContent="";
   if(a.length<20||b.length<20){$("calT").textContent="Non vedo bene il viso";$("calS").textContent="Avvicina l'iPad o metti più luce davanti a te, poi riprova.";$("calX").textContent="Chiudi";return}
   if(squeeze-normal<0.08){$("calT").textContent="Le strizzate sono troppo simili ai battiti normali";$("calS").textContent="Riprova strizzando un po' più forte, con decisione.";$("calX").textContent="Chiudi";return}
@@ -342,6 +384,30 @@ $("bCal").onclick=async()=>{
   $("sThr").value=S.thr;$("sThr").oninput();
   $("calT").textContent="Fatto!";$("calS").textContent=`Soglia impostata al ${Math.round(S.thr*100)}%. I battiti normali arrivano al ${Math.round(normal*100)}%, le tue strizzate al ${Math.round(squeeze*100)}%.`;
   $("calX").textContent="Chiudi";
+};
+$("bCalG").onclick=async()=>{
+  if(!lm){const ok=await startCam();if(!ok)return}
+  calStop=false;const was=S.cam,inv=S.inv;S.cam=true;S.inv=false;$("cal").classList.add("open");$("calX").textContent="Annulla";
+  $("calT").textContent="Mettiti in posizione per suonare";$("calS").textContent="Testa ferma, come quando suoni.";
+  for(let i=3;i>0;i--){if(calStop)break;$("calN").textContent=i;await sleep(1000)}
+  const a=calStop?[]:await phase("Leggi lo spartito normalmente","Scorri con gli occhi le righe, da sinistra a destra, come quando suoni.",8);
+  const b=calStop?[]:await phase("Ora guarda a DESTRA, oltre il bordo dello schermo","Solo con gli occhi, senza girare la testa. Resta lì.",4);
+  const c=calStop?[]:await phase("Ora guarda a SINISTRA, oltre il bordo dello schermo","Solo con gli occhi, senza girare la testa. Resta lì.",4);
+  S.cam=was;S.inv=inv;
+  if(calStop){$("cal").classList.remove("open");return}
+  $("calN").textContent="";$("calX").textContent="Chiudi";
+  if(a.length<20||b.length<10||c.length<10){$("calT").textContent="Non vedo bene il viso";$("calS").textContent="Avvicina l'iPad o metti più luce davanti a te, poi riprova.";return}
+  const srt=x=>x.slice().sort((m,n)=>m-n);
+  const readMax=Math.max(q(srt(a.map(o=>o.r)),0.98),q(srt(a.map(o=>o.l)),0.98));
+  let R=q(srt(b.map(o=>o.r)),0.5),L=q(srt(c.map(o=>o.l)),0.5);
+  const swapped=q(srt(b.map(o=>o.l)),0.5)>R&&q(srt(c.map(o=>o.r)),0.5)>L;
+  if(swapped){R=q(srt(b.map(o=>o.l)),0.5);L=q(srt(c.map(o=>o.r)),0.5);S.inv=!inv}else S.inv=inv;
+  $("cInv").checked=S.inv;
+  const side=Math.min(R,L);
+  if(side-readMax<0.08){$("calT").textContent="Lo sguardo laterale è troppo simile alla lettura";$("calS").textContent="Riprova guardando più di lato, proprio oltre il bordo dell'iPad.";save();return}
+  S.gthr=+(readMax+(side-readMax)*0.5).toFixed(2);save();
+  $("sGthr").value=S.gthr;$("sGthr").oninput();gth();
+  $("calT").textContent="Fatto!";$("calS").textContent=`Soglia sguardo al ${Math.round(S.gthr*100)}%. Leggendo arrivi al ${Math.round(readMax*100)}%, guardando di lato al ${Math.round(side*100)}%.`;
 };
 $("calX").onclick=()=>{calStop=true;calOn=false;$("cal").classList.remove("open")};
 
