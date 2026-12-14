@@ -1,6 +1,6 @@
 // © 2026 Cristina Donofrio. Tutti i diritti riservati.
 // Salva l'app sull'iPad perché funzioni anche senza linea.
-const C="leggio-occhi-v7";
+const C="leggio-occhi-v8";
 const FILES=["./","index.html","manifest.json","icon.png","logo.svg",
 "lib/pdfjs/pdf.min.js","lib/pdfjs/pdf.worker.min.js","lib/mediapipe/vision_bundle.mjs",
 "lib/mediapipe/wasm/vision_wasm_internal.js","lib/mediapipe/wasm/vision_wasm_internal.wasm",

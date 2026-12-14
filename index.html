@@ -80,7 +80,7 @@ h1{font-size:44px;line-height:1.05;margin:0 0 12px}
   <button id="bPrev" aria-label="Pagina precedente">◀</button>
   <button id="bNext" aria-label="Pagina successiva">▶</button>
   <span id="info">Nessuno spartito</span>
-  <button id="bSet">Testa</button>
+  <button id="bSet">Comandi</button>
   <button id="bHide" aria-label="Nascondi barra">▾</button>
 </div>
 
@@ -100,15 +100,15 @@ h1{font-size:44px;line-height:1.05;margin:0 0 12px}
     <h1>Leggio a occhi</h1>
     <p>Gira le pagine dello spartito strizzando gli occhi, a mani libere.</p>
     <ol>
-      <li><b>Gira la testa a destra</b> → pagina avanti.</li>
-      <li><b>Gira la testa a sinistra</b> → pagina indietro.</li>
-      <li>Poi torna a guardare lo spartito. Da "Testa" puoi scegliere anche di inclinare la testa o di strizzare gli occhi.</li>
+      <li><b>Guarda a destra</b>, solo con gli occhi, oltre il bordo dello schermo → pagina avanti.</li>
+      <li><b>Guarda a sinistra</b>, oltre il bordo → pagina indietro.</li>
+      <li>Poi torna sullo spartito. Da "Comandi" puoi scegliere anche la testa o le strizzate.</li>
       <li>A fine brano si passa da soli al brano successivo della lista.</li>
       <li>Puoi anche toccare i bordi destro e sinistro della pagina, o usare un pedale Bluetooth.</li>
     </ol>
     <p>I PDF restano salvati sul tuo iPad e non vengono modificati.</p>
     <button id="bGo" class="pri">Inizia</button>
-    <p style="color:var(--mut);font-size:14px">Versione 7 · girare pagina con la testa</p>
+    <p style="color:var(--mut);font-size:14px">Versione 8 · girare pagina con gli occhi destra / sinistra</p>
     <p id="copy">© 2026 Cristina Donofrio. Tutti i diritti riservati.<br>App ideata e realizzata da Cristina Donofrio.</p>
     <p id="status" style="margin-top:14px"></p>
   </div>
@@ -124,6 +124,7 @@ h1{font-size:44px;line-height:1.05;margin:0 0 12px}
   <h2>Regola i comandi</h2>
   <div class="row" style="grid-template-columns:minmax(0,1fr) minmax(0,2fr)"><label for="sMode">Come giro pagina</label>
     <select id="sMode" style="min-height:44px;border-radius:10px;background:#2a2a2a;color:var(--ink);border:0;padding:0 10px">
+      <option value="gaze">Occhi a destra / sinistra</option>
       <option value="head">Girare la testa destra / sinistra</option>
       <option value="tilt">Inclinare la testa verso la spalla</option>
       <option value="squint">Strizzare gli occhi (1 avanti, 2 indietro)</option>
@@ -131,7 +132,7 @@ h1{font-size:44px;line-height:1.05;margin:0 0 12px}
   <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
     <video id="preview" autoplay playsinline muted></video>
     <div style="flex:1;min-width:200px">
-      <div>Movimento della testa in tempo reale (sinistra · destra)</div>
+      <div>Movimento in tempo reale (sinistra · destra)</div>
       <div id="gmeter" style="position:relative;height:26px;background:#333;border-radius:8px;overflow:hidden;margin:6px 0 10px">
         <div id="gL" style="position:absolute;top:0;bottom:0;right:50%;width:0;background:var(--back)"></div>
         <div id="gR" style="position:absolute;top:0;bottom:0;left:50%;width:0;background:var(--acc)"></div>
@@ -144,9 +145,9 @@ h1{font-size:44px;line-height:1.05;margin:0 0 12px}
       <div style="font-size:14px;color:var(--mut)">Strizza gli occhi: la barra deve superare la linea bianca. Un battito normale non deve superarla a lungo.</div>
     </div>
   </div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0"><button id="bCalG" class="pri">Calibra la testa</button><button id="bCal">Calibra le strizzate</button></div>
-  <div class="row"><label for="sGthr">Testa: quanto girare</label><input id="sGthr" type="range" min="0.15" max="0.95" step="0.01"><output id="oGthr"></output></div>
-  <div class="row"><label for="sGhold">Testa: per quanto tempo</label><input id="sGhold" type="range" min="100" max="1500" step="50"><output id="oGhold"></output></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0"><button id="bCalG" class="pri">Calibra destra / sinistra</button><button id="bCal">Calibra le strizzate</button></div>
+  <div class="row"><label for="sGthr">Quanto di lato</label><input id="sGthr" type="range" min="0.15" max="0.95" step="0.01"><output id="oGthr"></output></div>
+  <div class="row"><label for="sGhold">Per quanto tempo</label><input id="sGhold" type="range" min="100" max="1500" step="50"><output id="oGhold"></output></div>
   <label class="chk"><input id="cInv" type="checkbox"> Inverti destra e sinistra</label>
   <div class="row"><label for="sThr">Sensibilità (soglia)</label><input id="sThr" type="range" min="0.05" max="0.95" step="0.01"><output id="oThr"></output></div>
   <div class="row"><label for="sHold">Durata minima strizzata</label><input id="sHold" type="range" min="100" max="800" step="10"><output id="oHold"></output></div>
@@ -170,10 +171,10 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 pdfjsLib.GlobalWorkerOptions.workerSrc=new URL("lib/pdfjs/pdf.worker.min.js",location.href).href;
 
 /* ---------- impostazioni ---------- */
-const DEF={mode:"head",gthr:0.45,ghold:250,inv:false,thr:0.5,hold:150,dbl:550,cool:500,two:true,chain:true,cam:true};
+const DEF={mode:"gaze",gthr:0.55,ghold:300,inv:false,thr:0.5,hold:150,dbl:550,cool:500,two:true,chain:true,cam:true};
 let S={...DEF};
-try{Object.assign(S,JSON.parse(localStorage.getItem("leggioOcchi7")||"{}"))}catch(e){}
-const save=()=>{try{localStorage.setItem("leggioOcchi7",JSON.stringify(S))}catch(e){}};
+try{Object.assign(S,JSON.parse(localStorage.getItem("leggioOcchi8")||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem("leggioOcchi8",JSON.stringify(S))}catch(e){}};
 const bind=(id,key,out,fmt)=>{const el=$(id);el.value=S[key];const upd=()=>{S[key]=+el.value;$(out).textContent=fmt(S[key]);save();$("mthr").style.left=(S.thr*100)+"%"};el.oninput=upd;upd()};
 bind("sThr","thr","oThr",v=>Math.round(v*100)+"%");
 bind("sHold","hold","oHold",v=>(v/1000).toFixed(2)+" s");
@@ -320,10 +321,12 @@ function loop(){
     const L=r.faceLandmarks[0],eL=L[33],eR=L[263],no=L[1];
     const ed=Math.hypot(eR.x-eL.x,eR.y-eL.y)||1;
     let h;
-    if(S.mode==="tilt")h=Math.atan2(eR.y-eL.y,eR.x-eL.x)/0.6;        // ~35° = 100%
+    if(S.mode==="gaze")h=((g("eyeLookOutLeft")+g("eyeLookInRight"))-(g("eyeLookOutRight")+g("eyeLookInLeft")))/2;  // occhi
+    else if(S.mode==="tilt")h=Math.atan2(eR.y-eL.y,eR.x-eL.x)/0.6;        // ~35° = 100%
     else h=(no.x-(eL.x+eR.x)/2)/ed/0.6;                               // ~30° = 100%
     h=Math.max(-1,Math.min(1,h));
     let gr=Math.max(0,-h),gl=Math.max(0,h);
+    if(S.mode==="gaze"&&blink>0.5){gr=0;gl=0}  // a occhi chiusi non conta
     if(S.inv)[gr,gl]=[gl,gr];
     gsR=0.6*gr+0.4*gsR;gsL=0.6*gl+0.4*gsL;
     if(calOn)calBuf.push({v,r:gsR,l:gsL});
@@ -393,10 +396,10 @@ $("bCal").onclick=async()=>{
 $("bCalG").onclick=async()=>{
   if(!lm){const ok=await startCam();if(!ok)return}
   calStop=false;const was=S.cam,inv=S.inv;S.cam=true;S.inv=false;$("cal").classList.add("open");$("calX").textContent="Annulla";
-  const tilt=S.mode==="tilt",verb=tilt?"Inclina la testa verso la spalla":"Gira la testa";
+  const verb=S.mode==="gaze"?"Guarda con gli occhi, oltre il bordo dello schermo,":S.mode==="tilt"?"Inclina la testa verso la spalla":"Gira la testa";
   $("calT").textContent="Mettiti in posizione per suonare";$("calS").textContent="Guarda lo spartito, come quando suoni.";
   for(let i=3;i>0;i--){if(calStop)break;$("calN").textContent=i;await sleep(1000)}
-  const a=calStop?[]:await phase("Leggi lo spartito normalmente","Muoviti come fai di solito mentre suoni.",8);
+  const a=calStop?[]:await phase("Leggi lo spartito normalmente","Scorri le righe con gli occhi e muoviti come fai di solito mentre suoni.",8);
   const b=calStop?[]:await phase(verb+" a DESTRA","Fai il movimento che userai per girare pagina e resta lì.",4);
   const c=calStop?[]:await phase(verb+" a SINISTRA","Fai il movimento che userai per tornare indietro e resta lì.",4);
   S.cam=was;S.inv=inv;
