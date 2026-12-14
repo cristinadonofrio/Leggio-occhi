@@ -1,0 +1,3 @@
+Librerie di terze parti incluse (licenza Apache 2.0):
+- PDF.js 3.11.174 (Mozilla) - lib/pdfjs
+- MediaPipe Tasks Vision 0.10.14 (Google) - lib/mediapipe
