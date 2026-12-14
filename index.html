@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#111">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
 <title>Leggio a occhi</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
@@ -80,13 +82,14 @@ h1{font-size:44px;line-height:1.05;margin:0 0 12px}
     <h1>Leggio a occhi</h1>
     <p>Gira le pagine dello spartito strizzando gli occhi, a mani libere.</p>
     <ol>
-      <li><b>Strizzata breve</b> → pagina avanti (scatta appena riapri gli occhi).</li>
-      <li><b>Strizzata lunga</b> (circa 2 secondi, tieni chiuso finché il cerchio diventa azzurro) → pagina indietro.</li>
+      <li><b>Una strizzata</b> → pagina avanti.</li>
+      <li><b>Due strizzate di fila</b> → pagina indietro.</li>
       <li>A fine brano si passa da soli al brano successivo della lista.</li>
       <li>Puoi anche toccare i bordi destro e sinistro della pagina, o usare un pedale Bluetooth.</li>
     </ol>
     <p>I PDF restano salvati sul tuo iPad e non vengono modificati.</p>
     <button id="bGo" class="pri">Inizia</button>
+    <p style="color:var(--mut);font-size:14px">Versione 3 · lista spartiti · doppia strizzata</p>
     <p id="status" style="margin-top:14px"></p>
   </div>
 </div>
@@ -108,8 +111,8 @@ h1{font-size:44px;line-height:1.05;margin:0 0 12px}
     </div>
   </div>
   <div class="row"><label for="sThr">Sensibilità (soglia)</label><input id="sThr" type="range" min="0.2" max="0.9" step="0.02"><output id="oThr"></output></div>
-  <div class="row"><label for="sHold">Strizzata per avanti</label><input id="sHold" type="range" min="100" max="800" step="10"><output id="oHold"></output></div>
-  <div class="row"><label for="sLong">Strizzata per indietro</label><input id="sLong" type="range" min="1000" max="4000" step="100"><output id="oLong"></output></div>
+  <div class="row"><label for="sHold">Durata minima strizzata</label><input id="sHold" type="range" min="100" max="800" step="10"><output id="oHold"></output></div>
+  <div class="row"><label for="sDbl">Tempo per la seconda strizzata</label><input id="sDbl" type="range" min="250" max="1200" step="50"><output id="oDbl"></output></div>
   <div class="row"><label for="sCool">Pausa tra due giri</label><input id="sCool" type="range" min="200" max="3000" step="100"><output id="oCool"></output></div>
   <label class="chk"><input id="cTwo" type="checkbox"> Due pagine affiancate in orizzontale</label>
   <label class="chk"><input id="cChain" type="checkbox"> A fine brano passa al brano successivo</label>
@@ -126,14 +129,14 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
 /* ---------- impostazioni ---------- */
-const DEF={thr:0.5,hold:180,long:2000,cool:700,two:true,chain:true,cam:true};
+const DEF={thr:0.5,hold:150,dbl:550,cool:500,two:true,chain:true,cam:true};
 let S={...DEF};
-try{Object.assign(S,JSON.parse(localStorage.getItem("leggioOcchi2")||"{}"))}catch(e){}
-const save=()=>{try{localStorage.setItem("leggioOcchi2",JSON.stringify(S))}catch(e){}};
+try{Object.assign(S,JSON.parse(localStorage.getItem("leggioOcchi3")||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem("leggioOcchi3",JSON.stringify(S))}catch(e){}};
 const bind=(id,key,out,fmt)=>{const el=$(id);el.value=S[key];const upd=()=>{S[key]=+el.value;$(out).textContent=fmt(S[key]);save();$("mthr").style.left=(S.thr*100)+"%"};el.oninput=upd;upd()};
 bind("sThr","thr","oThr",v=>Math.round(v*100)+"%");
 bind("sHold","hold","oHold",v=>(v/1000).toFixed(2)+" s");
-bind("sLong","long","oLong",v=>(v/1000).toFixed(1)+" s");
+bind("sDbl","dbl","oDbl",v=>(v/1000).toFixed(2)+" s");
 bind("sCool","cool","oCool",v=>(v/1000).toFixed(1)+" s");
 for(const [id,k] of [["cTwo","two"],["cChain","chain"],["cCam","cam"]]){const el=$(id);el.checked=S[k];el.onchange=()=>{S[k]=el.checked;save();if(k==="two")render();if(k==="cam"&&S.cam&&!lm)startCam()}}
 
@@ -236,7 +239,7 @@ const lock=async()=>{try{await navigator.wakeLock?.request("screen")}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")lock()});
 
 /* ---------- occhi ---------- */
-let lm=null,video=$("preview"),closedAt=0,coolUntil=0,firedBack=false,lastT=-1;
+let lm=null,video=$("preview"),closedAt=0,coolUntil=0,pending=false,relAt=0,lastT=-1;
 const ring=$("ring"),dot=$("dot"),CIRC=163.4;
 async function startCam(){
   const st=$("status");
@@ -267,16 +270,18 @@ function loop(){
   const closed=face&&v>S.thr;
   if(closed){
     if(!closedAt)closedAt=t;
-    const d=t-closedAt;
-    if(t<coolUntil||firedBack){ring.style.strokeDashoffset=CIRC;return}
-    // il cerchio parte giallo (avanti) e diventa azzurro avvicinandosi all'indietro
-    ring.style.stroke=d>=S.hold?(d>=S.long*0.5?"var(--back)":"var(--acc)"):"#ffffff88";
-    ring.style.strokeDashoffset=CIRC*(1-Math.min(d/S.long,1));
-    if(d>=S.long){firedBack=true;go(-1);coolUntil=t+S.cool;ring.style.strokeDashoffset=CIRC}
+    if(!pending){const d=t-closedAt;ring.style.stroke=d>=S.hold?"var(--acc)":"#ffffff88";ring.style.strokeDashoffset=CIRC*(1-Math.min(d/S.hold,1))}
   }else if(closedAt){
-    const d=t-closedAt;closedAt=0;ring.style.strokeDashoffset=CIRC;
-    if(!firedBack&&t>=coolUntil&&d>=S.hold){go(1);coolUntil=t+S.cool}
-    firedBack=false;
+    const d=t-closedAt,start=closedAt;closedAt=0;
+    if(d>=S.hold&&t>=coolUntil){
+      if(pending&&start-relAt<=S.dbl){pending=false;go(-1);coolUntil=t+S.cool;ring.style.strokeDashoffset=CIRC}
+      else{pending=true;relAt=t}
+    }else if(!pending)ring.style.strokeDashoffset=CIRC;
+  }
+  if(pending){
+    const w=t-relAt;
+    ring.style.stroke="var(--back)";ring.style.strokeDashoffset=CIRC*Math.min(w/S.dbl,1);
+    if(!closedAt&&w>S.dbl){pending=false;go(1);coolUntil=t+S.cool;ring.style.strokeDashoffset=CIRC}
   }
 }
 
