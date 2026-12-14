@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#111">
+<title>Leggio a occhi</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-title" content="Leggio occhi">
+<style>
+:root{--bg:#111;--ink:#f4f1ea;--acc:#ffb703;--back:#4cc9f0;--mut:#8a8a8a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+button,input,select{font:inherit}
+button{background:#2a2a2a;color:var(--ink);border:0;border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer}
+button.pri{background:var(--acc);color:#111;font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;gap:4px;background:#fff;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#stage canvas{display:block;max-width:100%;max-height:100%}
+#tapL,#tapR{position:fixed;top:0;bottom:0;width:30%;z-index:2}
+#tapL{left:0}#tapR{right:0}
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;gap:8px;align-items:center;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:rgba(17,17,17,.92);transition:transform .3s}
+#bar.hide{transform:translateY(110%)}
+#info{flex:1;font-size:14px;color:#ccc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#eye{position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:6;width:64px;height:64px;pointer-events:none}
+#eye circle{fill:none;stroke-width:6}
+#flash{position:fixed;top:50%;z-index:6;font-size:90px;font-weight:800;color:var(--acc);opacity:0;pointer-events:none;transform:translateY(-50%);transition:opacity .4s;text-shadow:0 2px 12px rgba(0,0,0,.4)}
+#flash.show{opacity:.85;transition:none}
+#start{position:fixed;inset:0;z-index:8;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto}
+#start .box{max-width:620px}
+h1{font-size:44px;line-height:1.05;margin:0 0 12px}
+#start p{color:#cfcabf;margin:0 0 14px}
+#start ol{color:#cfcabf;padding-left:20px;margin:0 0 20px}
+#panel{position:fixed;z-index:9;inset:auto 0 0 0;max-height:85%;overflow:auto;background:#1c1c1c;border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:none}
+#panel.open{display:block}
+#panel h2{margin:0 0 10px;font-size:22px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 4.5em;gap:10px;align-items:center;margin:12px 0}
+.row input[type=range]{width:100%;height:32px}
+.row output{text-align:right;color:var(--acc)}
+.chk{display:flex;gap:10px;align-items:center;margin:12px 0}
+.chk input{width:24px;height:24px}
+#meter{position:relative;height:26px;background:#333;border-radius:8px;overflow:hidden;margin:6px 0 4px}
+#mfill{position:absolute;inset:0 auto 0 0;width:0;background:var(--acc)}
+#mthr{position:absolute;top:0;bottom:0;width:3px;background:#fff}
+#preview{width:160px;border-radius:10px;transform:scaleX(-1);background:#000}
+#status{font-size:14px;color:var(--mut)}
+.err{color:#ff6b6b}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="tapL"></div><div id="tapR"></div>
+<div id="flash"></div>
+<svg id="eye" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" stroke="#0004"/><circle id="ring" cx="32" cy="32" r="26" stroke="#ffb703" stroke-dasharray="163.4" stroke-dashoffset="163.4" transform="rotate(-90 32 32)"/><circle id="dot" cx="32" cy="32" r="8" style="fill:#555;stroke:none"/></svg>
+
+<div id="bar">
+  <button id="bOpen" class="pri">Apri PDF</button>
+  <button id="bPrev" aria-label="Pagina precedente">◀</button>
+  <button id="bNext" aria-label="Pagina successiva">▶</button>
+  <span id="info">Nessuno spartito</span>
+  <button id="bSet">Occhi</button>
+  <button id="bHide" aria-label="Nascondi barra">▾</button>
+</div>
+
+<div id="start">
+  <div class="box">
+    <h1>Leggio a occhi</h1>
+    <p>Gira le pagine dello spartito strizzando gli occhi, a mani libere.</p>
+    <ol>
+      <li><b>Strizza</b> gli occhi per un attimo → pagina avanti.</li>
+      <li><b>Strizza a lungo</b> (circa un secondo e mezzo) → pagina indietro.</li>
+      <li>Il cerchio in alto a destra si riempie mentre tieni gli occhi chiusi: diventa azzurro quando stai per tornare indietro.</li>
+      <li>Puoi anche toccare i bordi destro e sinistro della pagina, o usare un pedale Bluetooth.</li>
+    </ol>
+    <p>I PDF restano sul tuo iPad e non vengono modificati.</p>
+    <button id="bGo" class="pri">Accendi la fotocamera e apri uno spartito</button>
+    <p id="status" style="margin-top:14px"></p>
+  </div>
+</div>
+
+<div id="panel">
+  <h2>Regola gli occhi</h2>
+  <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+    <video id="preview" autoplay playsinline muted></video>
+    <div style="flex:1;min-width:200px">
+      <div>Chiusura occhi in tempo reale</div>
+      <div id="meter"><div id="mfill"></div><div id="mthr"></div></div>
+      <div id="mtxt" style="font-size:14px;color:var(--mut)">Strizza gli occhi: la barra deve superare la linea bianca.</div>
+    </div>
+  </div>
+  <div class="row"><label for="sThr">Sensibilità (soglia)</label><input id="sThr" type="range" min="0.2" max="0.9" step="0.02"><output id="oThr"></output></div>
+  <div class="row"><label for="sHold">Durata per avanti</label><input id="sHold" type="range" min="150" max="1000" step="25"><output id="oHold"></output></div>
+  <div class="row"><label for="sLong">Durata per indietro</label><input id="sLong" type="range" min="800" max="3000" step="50"><output id="oLong"></output></div>
+  <div class="row"><label for="sCool">Pausa tra due giri</label><input id="sCool" type="range" min="300" max="3000" step="100"><output id="oCool"></output></div>
+  <label class="chk"><input id="cBack" type="checkbox"> Strizzata lunga = indietro (se spento, l'avanti scatta subito)</label>
+  <label class="chk"><input id="cTwo" type="checkbox"> Due pagine affiancate in orizzontale</label>
+  <label class="chk"><input id="cCam" type="checkbox"> Comando con gli occhi attivo</label>
+  <button id="bClose" class="pri">Fatto</button>
+</div>
+
+<input id="file" type="file" accept="application/pdf" hidden>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script type="module">
+const $=id=>document.getElementById(id);
+pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+/* ---------- impostazioni ---------- */
+const DEF={thr:0.5,hold:350,long:1500,cool:900,back:true,two:true,cam:true};
+let S={...DEF};
+try{Object.assign(S,JSON.parse(localStorage.getItem("leggioOcchi")||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem("leggioOcchi",JSON.stringify(S))}catch(e){}};
+const bind=(id,key,out,fmt)=>{const el=$(id);el.value=S[key];const upd=()=>{S[key]=+el.value;$(out).textContent=fmt(S[key]);save();$("mthr").style.left=(S.thr*100)+"%"};el.oninput=upd;upd()};
+bind("sThr","thr","oThr",v=>Math.round(v*100)+"%");
+bind("sHold","hold","oHold",v=>(v/1000).toFixed(2)+" s");
+bind("sLong","long","oLong",v=>(v/1000).toFixed(1)+" s");
+bind("sCool","cool","oCool",v=>(v/1000).toFixed(1)+" s");
+for(const [id,k] of [["cBack","back"],["cTwo","two"],["cCam","cam"]]){const el=$(id);el.checked=S[k];el.onchange=()=>{S[k]=el.checked;save();if(k==="two")render();if(k==="cam"&&S.cam&&!lm)startCam()}}
+
+/* ---------- PDF ---------- */
+let doc=null,page=1,name="",rendering=0;
+const stage=$("stage");
+const twoUp=()=>S.two&&innerWidth>innerHeight&&doc&&doc.numPages>1;
+async function drawPage(n,w,h){
+  const p=await doc.getPage(n);const v=p.getViewport({scale:1});
+  const sc=Math.min(w/v.width,h/v.height);const dpr=Math.min(devicePixelRatio||1,3);
+  const vp=p.getViewport({scale:sc*dpr});const c=document.createElement("canvas");
+  c.width=Math.floor(vp.width);c.height=Math.floor(vp.height);
+  c.style.width=Math.floor(vp.width/dpr)+"px";c.style.height=Math.floor(vp.height/dpr)+"px";
+  await p.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;return c;
+}
+async function render(){
+  if(!doc)return;const my=++rendering;
+  const two=twoUp();const W=stage.clientWidth,H=stage.clientHeight;
+  const nums=two?[page,page+1].filter(n=>n<=doc.numPages):[page];
+  const cs=await Promise.all(nums.map(n=>drawPage(n,two?W/2-4:W,H)));
+  if(my!==rendering)return;
+  stage.replaceChildren(...cs);
+  $("info").textContent=`${name} · ${nums.join("–")} / ${doc.numPages}`;
+}
+const step=()=>twoUp()?2:1;
+function go(d){
+  if(!doc)return;const np=Math.min(Math.max(1,page+d*step()),doc.numPages);
+  if(np===page)return;page=np;render();flash(d>0?"›":"‹",d>0);
+}
+function flash(t,right){const f=$("flash");f.textContent=t;f.style.left=right?"auto":"20px";f.style.right=right?"20px":"auto";f.style.color=right?"var(--acc)":"var(--back)";f.classList.add("show");setTimeout(()=>f.classList.remove("show"),60)}
+$("file").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  name=f.name.replace(/\.pdf$/i,"");$("info").textContent="Apro "+name+"…";
+  doc=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;page=1;render();e.target.value="";
+};
+$("bOpen").onclick=()=>$("file").click();
+$("bPrev").onclick=()=>go(-1);$("bNext").onclick=()=>go(1);
+$("tapL").onclick=()=>go(-1);$("tapR").onclick=()=>go(1);
+$("bSet").onclick=()=>$("panel").classList.add("open");
+$("bClose").onclick=()=>$("panel").classList.remove("open");
+$("bHide").onclick=()=>$("bar").classList.add("hide");
+stage.onclick=()=>$("bar").classList.toggle("hide");
+addEventListener("keydown",e=>{
+  if(["ArrowRight","PageDown"," ","ArrowDown","Enter"].includes(e.key)){e.preventDefault();go(1)}
+  if(["ArrowLeft","PageUp","ArrowUp","Backspace"].includes(e.key)){e.preventDefault();go(-1)}
+});
+let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(render,150)});
+
+/* ---------- schermo sempre acceso ---------- */
+let wl=null;const lock=async()=>{try{wl=await navigator.wakeLock?.request("screen")}catch(e){}};
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")lock()});
+
+/* ---------- occhi ---------- */
+let lm=null,video=$("preview"),closedAt=0,openFrames=0,coolUntil=0,firedFwd=false,lastT=-1;
+const ring=$("ring"),dot=$("dot"),CIRC=163.4;
+async function startCam(){
+  const st=$("status");
+  try{
+    st.textContent="Accendo la fotocamera…";
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:640},height:{ideal:480}},audio:false});
+    video.srcObject=stream;await video.play();
+    st.textContent="Carico il riconoscimento del viso (solo la prima volta ci vuole un po')…";
+    const {FaceLandmarker,FilesetResolver}=await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs");
+    const fs=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+    const opt=d=>({baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",delegate:d},outputFaceBlendshapes:true,runningMode:"VIDEO",numFaces:1});
+    try{lm=await FaceLandmarker.createFromOptions(fs,opt("GPU"))}catch(e){lm=await FaceLandmarker.createFromOptions(fs,opt("CPU"))}
+    st.textContent="Pronto.";loop();return true;
+  }catch(e){
+    st.innerHTML='<span class="err">Fotocamera non disponibile: '+String(e.message||e).replace(/[<>&]/g,"")+'. Apri la pagina da un indirizzo https in Safari e consenti l\'accesso alla fotocamera.</span>';
+    return false;
+  }
+}
+function loop(){
+  requestAnimationFrame(loop);
+  if(!lm||!S.cam||video.readyState<2||video.currentTime===lastT)return;
+  lastT=video.currentTime;const t=performance.now();
+  const r=lm.detectForVideo(video,t);const cats=r.faceBlendshapes?.[0]?.categories;
+  let v=0,face=!!cats;
+  if(cats){const g=n=>cats.find(c=>c.categoryName===n)?.score||0;v=Math.min(g("eyeBlinkLeft"),g("eyeBlinkRight"))}
+  $("mfill").style.width=(v*100)+"%";
+  dot.style.fill=face?"#2ec27e":"#c0392b";
+  const closed=face&&v>S.thr;
+  if(closed){
+    openFrames=0;if(!closedAt)closedAt=t;
+    const d=t-closedAt;
+    if(t<coolUntil){ring.style.strokeDashoffset=CIRC;return}
+    if(!S.back){
+      ring.style.stroke="var(--acc)";ring.style.strokeDashoffset=CIRC*(1-Math.min(d/S.hold,1));
+      if(d>=S.hold&&!firedFwd){firedFwd=true;go(1);coolUntil=t+S.cool}
+    }else{
+      const p=Math.min(d/S.long,1);ring.style.strokeDashoffset=CIRC*(1-p);
+      ring.style.stroke=d>=S.long?"var(--back)":d>=S.hold?"var(--acc)":"#ffffff88";
+    }
+  }else if(closedAt){
+    if(++openFrames<2)return;            // ignora un singolo fotogramma "aperto"
+    const d=t-closedAt;closedAt=0;ring.style.strokeDashoffset=CIRC;
+    if(!firedFwd&&S.back&&t>=coolUntil){
+      if(d>=S.long){go(-1);coolUntil=t+S.cool}
+      else if(d>=S.hold){go(1);coolUntil=t+S.cool}
+    }
+    firedFwd=false;
+  }
+}
+$("bGo").onclick=async()=>{
+  lock();
+  if(S.cam)await startCam();
+  $("start").style.display="none";
+  if(!doc)$("file").click();
+};
+</script>
+</body>
+</html>
